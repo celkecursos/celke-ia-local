@@ -574,12 +574,12 @@ comandos e as variáveis de ambiente.
 ## Frontend
 
 - Use os componentes reais do `@celke/kole-react` (veja o README do pacote e os tipos em
-  `node_modules/@celke/kole-react/dist`). Não invente componentes nem props. As props do Kole são em
-  português (`rotulo`, `aoMudar`, `valor`) e ficam como estão.
+  `node_modules/@celke/kole-react/dist`). Não invente componentes nem props. Os textos da biblioteca
+  ficam em português pelo `defaultLanguage="pt-BR"` do `UiProvider`.
 - Estilos próprios só em `src/styles.css`, com as variáveis do tema do Kole (`--surface`, `--t3`,
-  `--pri`, `--err-fg`…); nada de cor fixa, para o tema escuro continuar funcionando.
+  `--primary`, `--danger-fg`…); nada de cor fixa, para o tema escuro continuar funcionando.
 - Ícones pelo nome: os que não vêm registrados no Kole são registrados em `src/main.tsx` com
-  `registrarIcones`.
+  `registerIcons`.
 - Toda chamada à API passa por `src/services/api.ts`; o envio de arquivo usa `XMLHttpRequest` para
   mostrar o progresso.
 - Antes de entregar: `docker compose --profile test run --rm --build frontend-tests` (tsc e Vitest).
@@ -1771,21 +1771,19 @@ serve o build e repassa `/api` ao backend, então o navegador só fala com uma o
 
 1. Instale e leia a biblioteca: `npm view @celke/kole-react` e, depois do `npm install`, o
    `node_modules/@celke/kole-react/README.md` e os tipos em `node_modules/@celke/kole-react/dist`
-   (`index.d.ts` e `components/*/*.d.ts`). Use só componentes, props e exports que existem. As props
-   são em português (`rotulo`, `valor`, `aoMudar`…) e ficam como estão, mesmo com a regra de nomes em
-   inglês no código do projeto.
-2. Componentes do Kole a usar: `ProvedorUi` (tema claro/escuro, toasts e confirmação), `Estrutura`
-   (menu lateral), `CabecalhoPagina`, `Card`, `Indicador`/`Indicadores`, `Status`, `Alerta`, `Botao`,
-   `AcaoLinha`, `Tabela`, `CampoAnexo`, `Progresso`, `CampoSelectMultiplo`, `Vazio`, `Dialogo`,
-   `Lista`/`ItemLista`, `useToast`,
-   `useConfirmacao` (com `.remover()`), `registrarIcones`, `formatBytes`, `formatDataHoraBr` e os
-   componentes de conversa `Conversa`, `Mensagem`, `CampoMensagem` e `Referencias`.
+   (`index.d.ts` e `components/*/*.d.ts`). Use só componentes, props e exports que existem.
+2. Componentes do Kole a usar: `UiProvider` (tema claro/escuro, toasts e confirmação), `AppShell`
+   (menu lateral), `PageHeader`, `Card`, `Stat`/`StatGroup`, `Status`, `Alert`, `Button`,
+   `RowAction`, `Table`, `AttachmentField`, `Progress`, `MultiSelectField`, `EmptyState`, `Dialog`,
+   `List`/`ListItem`, `useToast`,
+   `useConfirm` (com `.remove()`), `registerIcons`, `formatBytes`, `formatBrDateTime` e os
+   componentes de conversa `Chat`, `Message`, `MessageInput` e `Sources`.
 
 ## Dependências (`frontend/package.json`)
 
 ```json
 "dependencies": {
-  "@celke/kole-react": "^0.2.0",
+  "@celke/kole-react": "^1.0.0",
   "lucide-react": "^1.60.0",
   "react": "^19.3.1",
   "react-dom": "^19.3.1",
@@ -1811,19 +1809,20 @@ Scripts: `dev` (`vite`), `build` (`tsc --noEmit && vite build`), `typecheck` (`t
 `resolve.dedupe: ['react', 'react-dom']`, proxy de `/api` para `process.env.VITE_API_PROXY ??
 'http://localhost:8000'` em desenvolvimento e `test.environment: 'node'`. `index.html` em `pt-BR`
 com título "Celke IA Local", um `public/logo.svg` simples (balão de conversa) e, no `<head>`, um
-`<script>` inline com a saída de `scriptTemaInicial()` da `@celke/kole-react`, que aplica o tema e a
-densidade salvos antes da primeira pintura (sem o clarão de quem usa o tema escuro).
+`<script>` inline com a saída de `initialThemeScript({ defaultLanguage: 'pt-BR' })` da
+`@celke/kole-react`, que aplica o tema, a densidade e o idioma salvos antes da primeira pintura (sem o
+clarão de quem usa o tema escuro).
 
 ## Organização
 
 ```
-src/main.tsx               importa '@celke/kole-react/estilos.css' e './styles.css'; registra os
-                           ícones activity, bot, cpu, database, globe e server do lucide-react com registrarIcones;
-                           <ProvedorUi><RouterProvider router={router} /></ProvedorUi>
+src/main.tsx               importa '@celke/kole-react/styles.css' e './styles.css'; registra os
+                           ícones activity, bot, cpu, database, globe e server do lucide-react com registerIcons;
+                           <UiProvider defaultLanguage="pt-BR"><RouterProvider router={router} /></UiProvider>
 src/router.tsx             createBrowserRouter: layout com '/' (chat), '/documentos', '/status', '/chat' (redireciona para '/', mantendo a query string) e '*'
-src/layouts/AppLayout.tsx  Estrutura com marca "Celke IA Local" / "Chat com seus PDFs", menu Chat
-                           (message-square), Documentos (file-text) e Status (activity), rotaAtual,
-                           aoNavegar, renderLink com o Link do React Router, busca={false}, rodapé
+src/layouts/AppLayout.tsx  AppShell com marca "Celke IA Local" / "Chat com seus PDFs", menu Chat
+                           (message-square), Documentos (file-text) e Status (activity), currentRoute,
+                           onNavigate, renderLink com o Link do React Router, search={false}, footer
 src/types/api.ts           tipos das respostas da API e ChatEvent
 src/services/sse.ts        parseSseBlock e readSse (gerador assíncrono)
 src/services/api.ts        request() com ApiError, api.*, uploadDocument (XMLHttpRequest), streamChat
@@ -1853,62 +1852,63 @@ entre cabeçalho, alertas, indicadores e cards é sempre o mesmo. O contêiner d
 
 ## Telas
 
-**Status:** `CabecalhoPagina` com botões "Enviar PDF" e "Iniciar conversa"; `Indicadores` com
+**Status:** `PageHeader` com botões "Enviar PDF" e "Iniciar conversa"; `StatGroup` com
 documentos cadastrados, prontos, processando e com erro (de `/api/documents/stats`, atualizando a cada
-5 s); `Alerta` de erro quando o Ollama estiver desconectado e de aviso quando um modelo ainda não
+5 s); `Alert` de erro quando o Ollama estiver desconectado e de aviso quando um modelo ainda não
 estiver instalado (com o comando `docker compose logs -f ollama-init`); `Card` "Serviços" com backend,
 Ollama, modelo de chat, modelo de embeddings, ChromaDB e PostgreSQL, cada um com `Status`, atualizando
 a cada 10 s.
 
-**Documentos:** `Card` com `CampoAnexo` (`accept="application/pdf,.pdf"`, `maxTamanho` de
-`VITE_MAX_UPLOAD_MB`, padrão 25), guardando o `ref` para obter o `File` com `arquivoDe`; botão Enviar,
-que envia os arquivos um por um com `Progresso` e um toast por resultado. `Tabela` com Arquivo (nome
+**Documentos:** `Card` com `AttachmentField` (`accept="application/pdf,.pdf"`, `maxSize` de
+`VITE_MAX_UPLOAD_MB`, padrão 25), guardando o `ref` para obter o `File` com `getFile`; botão Enviar,
+que envia os arquivos um por um com `Progress` e um toast por resultado. `Table` com Arquivo (nome
 e, abaixo, a mensagem de erro ou o aviso de reindexação), Tamanho (`formatBytes`), Páginas, Enviado em
-(`formatDataHoraBr`) e Situação (`Status`: Na fila, Processando, Pronto, Erro ou Reprocessar); estado
-vazio; ações por linha com `AcaoLinha`: Conversar (pronto → `/?doc=<id>`), Reprocessar (erro ou
+(`formatBrDateTime`) e Situação (`Status`: Na fila, Processando, Pronto, Erro ou Reprocessar); estado
+vazio; ações por linha com `RowAction`: Conversar (pronto → `/?doc=<id>`), Reprocessar (erro ou
 `needs_reindex`) e Excluir (desabilitado enquanto processa, confirmação com
-`useConfirmacao().remover()` dizendo que os trechos indexados também serão removidos). A lista é
+`useConfirm().remove()` dizendo que os trechos indexados também serão removidos). A lista é
 recarregada a cada 2 s **só enquanto** houver documento na fila ou processando.
 
 **Chat:** a conversa aberta fica na URL (`/?conversa=<id>`): ao recarregar ou escolher na lista, a
 página busca `/api/conversations/<id>` e mostra as mensagens gravadas (com as fontes e os erros), sem
-nenhum documento selecionado: a pessoa escolhe os da próxima pergunta; conversa inexistente → `Alerta` com botão "Nova conversa".
-`CampoSelectMultiplo` com os documentos de `/api/chat/documents` (com busca e botão limpar) e, ao lado, o
+nenhum documento selecionado: a pessoa escolhe os da próxima pergunta; conversa inexistente → `Alert` com botão "Nova conversa".
+`MultiSelectField` com os documentos de `/api/chat/documents` (com busca e botão limpar) e, ao lado, o
 botão "Selecionar todos",
-pré-selecionando os `?doc=` da URL e descartando os que não estão prontos. `CabecalhoPagina` com o
-título da conversa aberta (ou "Chat", em até 2 linhas e menor no celular, com os botões descendo para a linha de baixo quando faltar espaço) e os botões "Conversas" (ícone `history`, abre um `Dialogo`
-`aparencia="lateral"` com uma `Lista` de `ItemLista`, título e data da última mensagem, a aberta
-marcada como `ativo`, e `Vazio` quando não houver nenhuma), "Excluir" (só com conversa aberta;
-`useConfirmacao().remover()` dizendo que os documentos continuam) e "Nova conversa" (limpa a URL e as
-mensagens), todos desabilitados enquanto a resposta é gerada. `Vazio` com link para Documentos quando
-não houver documento pronto. Abaixo, `Conversa` (com
-`larguraMaxima="52rem"` e estado vazio próprio) num contêiner que preenche o resto da área de
-conteúdo da `Estrutura` (o `.lp-content` vira coluna flex só nesta página, via `:has()`): cabeçalho e
+pré-selecionando os `?doc=` da URL e descartando os que não estão prontos. `PageHeader` com o
+título da conversa aberta (ou "Chat", em até 2 linhas e menor no celular, com os botões descendo para a linha de baixo quando faltar espaço) e os botões "Conversas" (ícone `history`, abre um `Dialog`
+`appearance="side"` com uma `List` de `ListItem`, título e data da última mensagem, a aberta
+marcada como `active`, e `EmptyState` quando não houver nenhuma), "Excluir" (só com conversa aberta;
+`useConfirm().remove()` dizendo que os documentos continuam) e "Nova conversa" (limpa a URL e as
+mensagens), todos desabilitados enquanto a resposta é gerada. `EmptyState` com link para Documentos quando
+não houver documento pronto. Abaixo, `Chat` (com
+`maxWidth="52rem"` e estado vazio próprio) num contêiner que preenche o resto da área de
+conteúdo do `AppShell` (o `.kl-content` vira coluna flex só nesta página, via `:has()`): cabeçalho e
 seleção de documentos ficam sempre visíveis, só as mensagens rolam e o campo fica fixo embaixo. No
-`campo` um `CampoMensagem` (desabilitado sem documento escolhido, `maxCaracteres={4000}`, `gerando` e
-`aoParar` que aborta o `AbortController`). Cada pergunta acrescenta a mensagem do usuário
-(`Mensagem autor="usuario"`, nome "Você", hora) e a do assistente (`autor="assistente"`, nome
-"Celke IA", avatar com "IA", `estado` gerando/concluída/erro, `copiavel`). O pedido leva
+`field` um `MessageInput` (desabilitado sem documento escolhido, `maxChars={4000}`, `generating` e
+`onStop` que aborta o `AbortController`). Cada pergunta acrescenta a mensagem do usuário
+(`Message author="user"`, nome "Você", hora) e a do assistente (`author="assistant"`, nome
+"Celke IA", avatar com "IA", `state` generating/done/error, `copyable`). A situação das mensagens
+gravadas vem do backend como `concluida`/`erro` e é convertida para `done`/`error`. O pedido leva
 `conversation_id` da conversa aberta; sem ela, o evento `conversation` traz o id da conversa criada,
-que vai para a URL com `replace` (recarregar continua nela). `aoTentarNovamente` só na **última**
+que vai para a URL com `replace` (recarregar continua nela). `onRetry` só na **última**
 mensagem: manda `retry: true` com a última pergunta, e o backend refaz a resposta sem repetir a
 pergunta. Enquanto só chegou `searching`, mostre "Pesquisando na internet…". Enquanto só chegou `thinking`, mostre "Analisando os trechos dos documentos…" (na web, "Analisando os resultados da internet…"); os `token`
-são concatenados no conteúdo. As fontes vão no `rodape` como `Referencias` (título `[n] arquivo`,
-detalhe "Página N", trecho). Parar mantém o que já chegou (ou "Resposta interrompida.") — o backend
+são concatenados no conteúdo. As fontes vão no `footer` como `Sources` (`title` `[n] arquivo`,
+`detail` "Página N", `excerpt` com o trecho). Parar mantém o que já chegou (ou "Resposta interrompida.") — o backend
 grava o mesmo. O histórico não é enviado: o backend o lê da conversa. Depois de cada resposta, a lista
 de conversas é recarregada.
 
 **Busca na internet:** na última resposta, concluída e que não veio da web: com `not_found` (ou
-`answer_kind: "not_found"` ao reabrir a conversa), `Alerta` `info` no `rodape` com o título "Os documentos
+`answer_kind: "not_found"` ao reabrir a conversa), `Alert` `info` no `footer` com o título "Os documentos
 não têm essa resposta", o texto "Só a pergunta é enviada ao buscador. Os seus PDFs continuam no computador."
-e o botão "Pesquisar na internet" (ícone `globe`); nas outras, o mesmo botão pequeno e secundário em `acoes`.
-O clique repete a pergunta com `web_search: true`. No `acoesExtras` do `CampoMensagem`, `MenuSuspenso` com ícone `plus`, `semSeta`, `direcao="cima"` e os itens
+e o botão "Pesquisar na internet" (ícone `globe`); nas outras, o mesmo botão pequeno e secundário em `actions`.
+O clique repete a pergunta com `web_search: true`. No `extraActions` do `MessageInput`, `DropdownMenu` com ícone `plus`, `noArrow`, `direction="top"` e os itens
 Documentos, Busca na internet e Enviar PDF; com a busca ligada, `Chip` removível ao lado (começa em Documentos e volta para ele ao trocar de conversa). Com a busca, a pergunta
 vai com `web_search: true` e não exige documento selecionado. Resposta da web com o nome "Celke IA · Resposta da internet"
-e `Referencias` com `href` e o domínio em `detalhe`. "Tentar novamente" mantém `web_search`. Em Status,
+e `Sources` com `href` e o domínio em `detail`. "Tentar novamente" mantém `web_search`. Em Status,
 linha do SearXNG.
 
-**Não encontrada:** `Vazio` com botão para o chat.
+**Não encontrada:** `EmptyState` com botão para o chat.
 
 ## Docker
 

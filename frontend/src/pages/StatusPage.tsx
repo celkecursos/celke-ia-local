@@ -1,4 +1,4 @@
-import { Alerta, Botao, CabecalhoPagina, Card, Indicador, Indicadores } from '@celke/kole-react';
+import { Alert, Button, PageHeader, Card, Stat, StatGroup } from '@celke/kole-react';
 import { useNavigate } from 'react-router';
 import { OnlineStatus } from '../components/StatusLabel';
 import { usePolling } from '../hooks/usePolling';
@@ -13,63 +13,63 @@ export function StatusPage() {
 
   return (
     <div className="app-pagina">
-      <CabecalhoPagina
-        titulo="Status"
-        icone="activity"
-        acoes={
+      <PageHeader
+        title="Status"
+        icon="activity"
+        actions={
           <>
-            <Botao rotulo="Enviar PDF" icone="upload" onClick={() => navigate('/documentos')} />
-            <Botao rotulo="Iniciar conversa" icone="message-square" severidade="secundario" onClick={() => navigate('/')} />
+            <Button label="Enviar PDF" icon="upload" onClick={() => navigate('/documentos')} />
+            <Button label="Iniciar conversa" icon="message-square" severity="secondary" onClick={() => navigate('/')} />
           </>
         }
       >
         Situação dos documentos e dos serviços. As respostas são geradas por um modelo de IA rodando no seu computador.
-      </CabecalhoPagina>
+      </PageHeader>
 
-      {stats.error && <Alerta severidade="err" titulo="Não foi possível carregar os números" mensagem={stats.error.message} />}
+      {stats.error && <Alert severity="danger" title="Não foi possível carregar os números" message={stats.error.message} />}
       {s && !s.ollama.online && (
-        <Alerta
-          severidade="err"
-          titulo="Ollama desconectado"
-          mensagem={s.ollama.error ?? 'Verifique o container do Ollama: docker compose logs ollama'}
+        <Alert
+          severity="danger"
+          title="Ollama desconectado"
+          message={s.ollama.error ?? 'Verifique o container do Ollama: docker compose logs ollama'}
         />
       )}
       {modelsMissing && (
-        <Alerta
-          severidade="warn"
-          titulo="Modelos ainda não instalados"
-          mensagem="O download inicial dos modelos pode levar alguns minutos. Acompanhe com: docker compose logs -f ollama-init"
+        <Alert
+          severity="warning"
+          title="Modelos ainda não instalados"
+          message="O download inicial dos modelos pode levar alguns minutos. Acompanhe com: docker compose logs -f ollama-init"
         />
       )}
 
-      <Indicadores>
-        <Indicador rotulo="Documentos cadastrados" valor={stats.data?.total ?? '–'} icone="file-text" carregando={stats.loading} />
-        <Indicador
-          rotulo="Prontos para o chat"
-          valor={stats.data?.ready ?? '–'}
-          icone="circle-check"
-          cor="var(--ok-solid)"
-          carregando={stats.loading}
+      <StatGroup>
+        <Stat label="Documentos cadastrados" value={stats.data?.total ?? '–'} icon="file-text" loading={stats.loading} />
+        <Stat
+          label="Prontos para o chat"
+          value={stats.data?.ready ?? '–'}
+          icon="circle-check"
+          color="var(--success-solid)"
+          loading={stats.loading}
         />
-        <Indicador
-          rotulo="Processando"
-          valor={stats.data?.processing ?? '–'}
-          icone="loader-circle"
-          cor="var(--info-solid)"
-          carregando={stats.loading}
+        <Stat
+          label="Processando"
+          value={stats.data?.processing ?? '–'}
+          icon="loader-circle"
+          color="var(--info-solid)"
+          loading={stats.loading}
         />
-        <Indicador
-          rotulo="Com erro"
-          valor={stats.data?.error ?? '–'}
-          icone="triangle-alert"
-          cor="var(--err-solid)"
-          carregando={stats.loading}
+        <Stat
+          label="Com erro"
+          value={stats.data?.error ?? '–'}
+          icon="triangle-alert"
+          color="var(--danger-solid)"
+          loading={stats.loading}
         />
-      </Indicadores>
+      </StatGroup>
 
-      <Card titulo="Serviços" subtitulo="Atualizado a cada 10 segundos">
+      <Card title="Serviços" subtitle="Atualizado a cada 10 segundos">
         {status.error ? (
-          <Alerta severidade="err" titulo="Backend indisponível" mensagem={status.error.message} />
+          <Alert severity="danger" title="Backend indisponível" message={status.error.message} />
         ) : (
           <ul className="app-lista-servicos">
             <li>

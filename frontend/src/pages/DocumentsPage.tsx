@@ -1,19 +1,19 @@
 import {
-  AcaoLinha,
-  Alerta,
-  Botao,
-  CabecalhoPagina,
-  CampoAnexo,
+  RowAction,
+  Alert,
+  Button,
+  PageHeader,
+  AttachmentField,
   Card,
   formatBytes,
-  formatDataHoraBr,
-  Progresso,
-  Tabela,
-  useConfirmacao,
+  formatBrDateTime,
+  Progress,
+  Table,
+  useConfirm,
   useToast,
-  type Anexo,
-  type CampoAnexoRef,
-  type Coluna,
+  type Attachment,
+  type AttachmentFieldRef,
+  type Column,
 } from '@celke/kole-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -32,10 +32,10 @@ interface UploadState {
 
 export function DocumentsPage() {
   const toast = useToast();
-  const confirmar = useConfirmacao();
+  const confirmar = useConfirm();
   const navigate = useNavigate();
-  const anexoRef = useRef<CampoAnexoRef>(null);
-  const [selected, setSelected] = useState<Anexo[]>([]);
+  const anexoRef = useRef<AttachmentFieldRef>(null);
+  const [selected, setSelected] = useState<Attachment[]>([]);
   const [upload, setUpload] = useState<UploadState | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -51,14 +51,14 @@ export function DocumentsPage() {
   );
 
   async function sendFiles() {
-    const files = selected.map((a) => anexoRef.current?.arquivoDe(a)).filter((f): f is File => !!f);
+    const files = selected.map((a) => anexoRef.current?.getFile(a)).filter((f): f is File => !!f);
     for (const file of files) {
       setUpload({ name: file.name, percent: 0 });
       try {
         await uploadDocument(file, (percent) => setUpload({ name: file.name, percent }));
-        toast.ok('PDF enviado', `${file.name} está sendo processado.`);
+        toast.success('PDF enviado', `${file.name} está sendo processado.`);
       } catch (e) {
-        toast.err(`Não foi possível enviar ${file.name}`, e instanceof Error ? e.message : undefined);
+        toast.danger(`Não foi possível enviar ${file.name}`, e instanceof Error ? e.message : undefined);
       }
     }
     setUpload(null);
@@ -68,18 +68,18 @@ export function DocumentsPage() {
   }
 
   async function remove(doc: DocumentItem) {
-    const ok = await confirmar.remover({
-      titulo: 'Excluir documento?',
-      mensagem: `"${doc.filename}" e todos os trechos indexados serão removidos. Esta ação não pode ser desfeita.`,
+    const ok = await confirmar.remove({
+      title: 'Excluir documento?',
+      message: `"${doc.filename}" e todos os trechos indexados serão removidos. Esta ação não pode ser desfeita.`,
     });
     if (!ok) return;
     setBusyId(doc.id);
     try {
       await api.deleteDocument(doc.id);
-      toast.ok('Documento excluído');
+      toast.success('Documento excluído');
       await docs.reload();
     } catch (e) {
-      toast.err('Não foi possível excluir', e instanceof Error ? e.message : undefined);
+      toast.danger('Não foi possível excluir', e instanceof Error ? e.message : undefined);
     } finally {
       setBusyId(null);
     }
@@ -93,17 +93,17 @@ export function DocumentsPage() {
       setProcessing(true);
       await docs.reload();
     } catch (e) {
-      toast.err('Não foi possível reprocessar', e instanceof Error ? e.message : undefined);
+      toast.danger('Não foi possível reprocessar', e instanceof Error ? e.message : undefined);
     } finally {
       setBusyId(null);
     }
   }
 
-  const columns: Coluna<DocumentItem>[] = [
+  const columns: Column<DocumentItem>[] = [
     {
-      campo: 'filename',
-      rotulo: 'Arquivo',
-      destaque: true,
+      field: 'filename',
+      label: 'Arquivo',
+      featured: true,
       render: (d) => (
         <div className="app-doc-nome">
           <span>{d.filename}</span>
@@ -112,74 +112,74 @@ export function DocumentsPage() {
         </div>
       ),
     },
-    { campo: 'size_bytes', rotulo: 'Tamanho', alinhamento: 'direita', formato: (v) => formatBytes(Number(v)) },
-    { campo: 'page_count', rotulo: 'Páginas', alinhamento: 'direita', formato: (v) => (v == null ? '–' : String(v)) },
-    { campo: 'created_at', rotulo: 'Enviado em', formato: (v) => formatDataHoraBr(new Date(String(v))) },
-    { campo: 'status', rotulo: 'Situação', render: (d) => <DocumentStatusLabel document={d} /> },
+    { field: 'size_bytes', label: 'Tamanho', align: 'right', format: (v) => formatBytes(Number(v)) },
+    { field: 'page_count', label: 'Páginas', align: 'right', format: (v) => (v == null ? '–' : String(v)) },
+    { field: 'created_at', label: 'Enviado em', format: (v) => formatBrDateTime(new Date(String(v))) },
+    { field: 'status', label: 'Situação', render: (d) => <DocumentStatusLabel document={d} /> },
   ];
 
   return (
     <div className="app-pagina">
-      <CabecalhoPagina titulo="Documentos" icone="file-text" trilha>
+      <PageHeader title="Documentos" icon="file-text" breadcrumb>
         Envie PDFs com texto selecionável. Cada arquivo é dividido em trechos e indexado para o chat.
-      </CabecalhoPagina>
+      </PageHeader>
 
-      <Card titulo="Enviar PDFs">
-        <CampoAnexo
+      <Card title="Enviar PDFs">
+        <AttachmentField
           ref={anexoRef}
-          rotulo="Arquivos PDF"
-          dica={`Até ${MAX_MB} MB por arquivo. PDFs digitalizados como imagem não são lidos (sem OCR).`}
+          label="Arquivos PDF"
+          tooltip={`Até ${MAX_MB} MB por arquivo. PDFs digitalizados como imagem não são lidos (sem OCR).`}
           accept="application/pdf,.pdf"
-          maxTamanho={MAX_MB * 1024 * 1024}
-          valor={selected}
-          aoMudar={setSelected}
+          maxSize={MAX_MB * 1024 * 1024}
+          value={selected}
+          onChange={setSelected}
           disabled={!!upload}
         />
         {upload && (
           <div className="app-upload">
             <span>Enviando {upload.name}</span>
-            <Progresso valor={upload.percent} mostrarValor="fim" rotulo={`Envio de ${upload.name}`} />
+            <Progress value={upload.percent} showValue="end" label={`Envio de ${upload.name}`} />
           </div>
         )}
         <div className="app-acoes">
-          <Botao
-            rotulo={selected.length > 1 ? `Enviar ${selected.length} arquivos` : 'Enviar'}
-            icone="cloud-upload"
+          <Button
+            label={selected.length > 1 ? `Enviar ${selected.length} arquivos` : 'Enviar'}
+            icon="cloud-upload"
             disabled={!selected.length}
-            carregando={!!upload}
+            loading={!!upload}
             onClick={sendFiles}
           />
         </div>
       </Card>
 
       {docs.error && !docs.data && (
-        <Alerta severidade="err" titulo="Não foi possível carregar os documentos" mensagem={docs.error.message} />
+        <Alert severity="danger" title="Não foi possível carregar os documentos" message={docs.error.message} />
       )}
 
-      <Card titulo="Documentos cadastrados" corpoSemEspaco>
-        <Tabela
-          colunas={columns}
-          registros={docs.data ?? []}
-          carregando={docs.loading}
-          erro={docs.error && !!docs.data ? docs.error.message : undefined}
-          aoRecarregar={docs.reload}
-          vazioTitulo="Nenhum documento ainda"
-          vazioDescricao="Envie um PDF acima para começar."
-          vazioIcone="file-text"
-          acoes={(d) => (
+      <Card title="Documentos cadastrados" noBodyPadding>
+        <Table
+          columns={columns}
+          rows={docs.data ?? []}
+          loading={docs.loading}
+          error={docs.error && !!docs.data ? docs.error.message : undefined}
+          onReload={docs.reload}
+          emptyTitle="Nenhum documento ainda"
+          emptyDescription="Envie um PDF acima para começar."
+          emptyIcon="file-text"
+          actions={(d) => (
             <>
               {d.status === 'pronto' && !d.needs_reindex && (
-                <AcaoLinha icone="message-square" rotulo="Conversar" severidade="pri" onClick={() => navigate(`/?doc=${d.id}`)} />
+                <RowAction icon="message-square" label="Conversar" severity="primary" onClick={() => navigate(`/?doc=${d.id}`)} />
               )}
               {(d.status === 'erro' || d.needs_reindex) && (
-                <AcaoLinha icone="refresh-cw" rotulo="Reprocessar" carregando={busyId === d.id} onClick={() => reprocess(d)} />
+                <RowAction icon="refresh-cw" label="Reprocessar" loading={busyId === d.id} onClick={() => reprocess(d)} />
               )}
-              <AcaoLinha
-                icone="trash-2"
-                rotulo="Excluir"
-                severidade="err"
+              <RowAction
+                icon="trash-2"
+                label="Excluir"
+                severity="danger"
                 disabled={d.status === 'processando'}
-                carregando={busyId === d.id}
+                loading={busyId === d.id}
                 onClick={() => remove(d)}
               />
             </>
