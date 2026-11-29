@@ -66,8 +66,8 @@ HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD wget -q -O /dev/null htt
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>Celke IA Local</title>
-    <!-- tema e densidade antes da primeira pintura: scriptTemaInicial() da @celke/kole-react -->
-    <script>(function(){var p={};try{p=JSON.parse(localStorage.getItem("lp-preferencias")||"{}")||{}}catch(e){}var t=p.tema||"sistema";var h=document.documentElement;h.setAttribute("data-theme",{"claro":"light","escuro":"dark","sistema":"system"}[t]||"light");var d={"compacta":"density-compact","confortavel":"density-comfortable","espacosa":"density-cozy"}[p.densidade||"confortavel"];if(d)h.classList.add(d)})();</script>
+    <!-- tema e densidade antes da primeira pintura: initialThemeScript({ defaultLanguage: 'pt-BR' }) da @celke/kole-react -->
+    <script>(function(){var p={};try{p=JSON.parse(localStorage.getItem("kl-preferences")||localStorage.getItem("lp-preferencias")||"{}")||{}}catch(e){}var A={"claro":"light","escuro":"dark","sistema":"system","compacta":"compact","confortavel":"comfortable","espacosa":"spacious"};var t=p.theme||p.tema||"system";t=A[t]||t;var h=document.documentElement;h.setAttribute("data-theme",{"light":"light","dark":"dark","system":"system"}[t]||"light");var l=p.language||p.idioma||"pt-BR";if(l)h.lang=l;var e=p.density||p.densidade||"comfortable";e=A[e]||e;var d={"compact":"density-compact","comfortable":"density-comfortable","spacious":"density-cozy"}[e];if(d)h.classList.add(d)})();</script>
   </head>
   <body>
     <div id="root"></div>
@@ -140,7 +140,7 @@ server {
     "preview": "vite preview"
   },
   "dependencies": {
-    "@celke/kole-react": "^0.2.0",
+    "@celke/kole-react": "^1.0.0",
     "lucide-react": "^1.60.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -169,24 +169,24 @@ server {
 import { Status } from '@celke/kole-react';
 import type { DocumentItem } from '../types/api';
 
-type Severidade = 'ok' | 'info' | 'warn' | 'err' | 'neutral';
+type Severidade = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
 
 const LABELS: Record<DocumentItem['status'], { rotulo: string; severidade: Severidade }> = {
   pendente: { rotulo: 'Na fila', severidade: 'neutral' },
   processando: { rotulo: 'Processando', severidade: 'info' },
-  pronto: { rotulo: 'Pronto', severidade: 'ok' },
-  erro: { rotulo: 'Erro', severidade: 'err' },
+  pronto: { rotulo: 'Pronto', severidade: 'success' },
+  erro: { rotulo: 'Erro', severidade: 'danger' },
 };
 
 /** Situação do documento como selo do Kole. */
 export function DocumentStatusLabel({ document }: { document: DocumentItem }) {
-  if (document.needs_reindex) return <Status rotulo="Reprocessar" severidade="warn" />;
+  if (document.needs_reindex) return <Status label="Reprocessar" severity="warning" />;
   const { rotulo, severidade } = LABELS[document.status];
-  return <Status rotulo={rotulo} severidade={severidade} />;
+  return <Status label={rotulo} severity={severidade} />;
 }
 
 export function OnlineStatus({ online, rotulo }: { online: boolean; rotulo?: string }) {
-  return <Status rotulo={rotulo ?? (online ? 'Conectado' : 'Desconectado')} severidade={online ? 'ok' : 'err'} />;
+  return <Status label={rotulo ?? (online ? 'Conectado' : 'Desconectado')} severity={online ? 'success' : 'danger'} />;
 }
 ``````
 
@@ -241,15 +241,15 @@ export function usePolling<T>(load: () => Promise<T>, intervalMs: number, active
 `frontend/src/layouts/AppLayout.tsx`:
 
 ``````tsx
-import { Estrutura } from '@celke/kole-react';
+import { AppShell } from '@celke/kole-react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 
 const NAV = [
   {
-    itens: [
-      { rotulo: 'Chat', icone: 'message-square', rota: '/' },
-      { rotulo: 'Documentos', icone: 'file-text', rota: '/documentos' },
-      { rotulo: 'Status', icone: 'activity', rota: '/status' },
+    items: [
+      { label: 'Chat', icon: 'message-square', route: '/' },
+      { label: 'Documentos', icon: 'file-text', route: '/documentos' },
+      { label: 'Status', icon: 'activity', route: '/status' },
     ],
   },
 ];
@@ -259,22 +259,22 @@ export function AppLayout() {
   const navigate = useNavigate();
 
   return (
-    <Estrutura
-      marca={{ nome: 'Celke IA Local', subtitulo: 'Chat com seus PDFs', logo: '/logo.svg', href: '/' }}
+    <AppShell
+      brand={{ name: 'Celke IA Local', subtitle: 'Chat com seus PDFs', logo: '/logo.svg', href: '/' }}
       nav={NAV}
-      rotaAtual={pathname}
-      aoNavegar={(rota) => navigate(rota)}
+      currentRoute={pathname}
+      onNavigate={(rota) => navigate(rota)}
       renderLink={(p) => (
         <Link to={p.href} className={p.className} onClick={p.onClick} aria-current={p['aria-current']}>
           {p.children}
         </Link>
       )}
-      busca={false}
-      versao="1.0.0"
-      rodape={<span>Celke IA Local · os modelos rodam no seu computador com o Ollama</span>}
+      search={false}
+      version="1.0.0"
+      footer={<span>Celke IA Local · os modelos rodam no seu computador com o Ollama</span>}
     >
       <Outlet />
-    </Estrutura>
+    </AppShell>
   );
 }
 ``````
@@ -282,9 +282,9 @@ export function AppLayout() {
 `frontend/src/main.tsx`:
 
 ``````tsx
-import '@celke/kole-react/estilos.css';
+import '@celke/kole-react/styles.css';
 import './styles.css';
-import { ProvedorUi, registrarIcones } from '@celke/kole-react';
+import { UiProvider, registerIcons } from '@celke/kole-react';
 import { Activity, Bot, Cpu, Database, Globe, Server } from 'lucide-react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -292,13 +292,13 @@ import { RouterProvider } from 'react-router';
 import { router } from './router';
 
 // Ícones usados pelo nome que não vêm registrados no Kole
-registrarIcones({ activity: Activity, bot: Bot, cpu: Cpu, database: Database, globe: Globe, server: Server });
+registerIcons({ activity: Activity, bot: Bot, cpu: Cpu, database: Database, globe: Globe, server: Server });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ProvedorUi>
+    <UiProvider defaultLanguage="pt-BR">
       <RouterProvider router={router} />
-    </ProvedorUi>
+    </UiProvider>
   </StrictMode>,
 );
 ``````
@@ -307,22 +307,22 @@ createRoot(document.getElementById('root')!).render(
 
 ``````tsx
 import {
-  Alerta,
-  Botao,
-  CabecalhoPagina,
-  CampoMensagem,
-  CampoSelectMultiplo,
-  Conversa,
+  Alert,
+  Button,
+  PageHeader,
+  MessageInput,
+  MultiSelectField,
+  Chat,
   Chip,
-  Dialogo,
-  ItemLista,
-  Lista,
-  MenuSuspenso,
-  Mensagem,
-  Referencias,
-  Vazio,
-  formatDataHoraBr,
-  useConfirmacao,
+  Dialog,
+  ListItem,
+  List,
+  DropdownMenu,
+  Message,
+  Sources,
+  EmptyState,
+  formatBrDateTime,
+  useConfirm,
   useToast,
 } from '@celke/kole-react';
 import { useEffect, useRef, useState } from 'react';
@@ -342,17 +342,17 @@ function hostOf(url: string): string {
 }
 
 function toReference(s: Source, i: number) {
-  const base = { id: `${s.document_id ?? s.url}-${i}`, titulo: `[${i + 1}] ${s.filename}`, trecho: s.excerpt };
+  const base = { id: `${s.document_id ?? s.url}-${i}`, title: `[${i + 1}] ${s.filename}`, excerpt: s.excerpt };
   return s.kind === 'web' && s.url
-    ? { ...base, detalhe: hostOf(s.url), href: s.url }
-    : { ...base, detalhe: `Página ${s.page}` };
+    ? { ...base, detail: hostOf(s.url), href: s.url }
+    : { ...base, detail: `Página ${s.page}` };
 }
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  state: 'concluida' | 'gerando' | 'erro';
+  state: 'done' | 'generating' | 'error';
   sources?: Source[];
   /** O modelo está raciocinando antes de responder. */
   thinking?: boolean;
@@ -370,7 +370,7 @@ function fromStored(m: StoredMessage): ChatMessage {
     id: m.id,
     role: m.role,
     content: m.content,
-    state: m.state,
+    state: m.state === 'erro' ? 'error' : 'done',
     sources: m.sources,
     answerKind: m.answer_kind,
     error: m.error_message ?? undefined,
@@ -381,7 +381,7 @@ function fromStored(m: StoredMessage): ChatMessage {
 export function ChatPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const confirmar = useConfirmacao();
+  const confirmar = useConfirm();
   const [params, setParams] = useSearchParams();
   const conversationParam = params.get('conversa');
   const documents = usePolling(api.chatDocuments, 0);
@@ -397,7 +397,7 @@ export function ChatPage() {
   const abortRef = useRef<AbortController | null>(null);
   // Conversa cujas mensagens estão na tela (a da URL, depois de carregada).
   const currentRef = useRef<string | null>(null);
-  const generating = messages.some((m) => m.state === 'gerando');
+  const generating = messages.some((m) => m.state === 'generating');
   const current = conversations.data?.find((c) => c.id === conversationParam);
 
   // Documento escolhido que não existe mais (ou ainda não está pronto) sai da seleção.
@@ -476,20 +476,20 @@ export function ChatPage() {
         else if (event.type === 'thinking') patch(assistantId, { thinking: true });
         else if (event.type === 'token') patch(assistantId, (m) => ({ content: m.content + event.text }));
         else if (event.type === 'error') {
-          patch(assistantId, { state: 'erro', error: event.message });
+          patch(assistantId, { state: 'error', error: event.message });
           return;
         } else if (event.type === 'done') break;
       }
       patch(assistantId, (m) => ({
-        state: 'concluida',
+        state: 'done',
         content: m.content || (controller.signal.aborted ? 'Resposta interrompida.' : m.content),
       }));
     } catch (e) {
       if (controller.signal.aborted) {
-        patch(assistantId, (m) => ({ state: 'concluida', content: m.content || 'Resposta interrompida.' }));
+        patch(assistantId, (m) => ({ state: 'done', content: m.content || 'Resposta interrompida.' }));
       } else {
         patch(assistantId, {
-          state: 'erro',
+          state: 'error',
           error: e instanceof ApiError ? e.message : 'Não foi possível obter a resposta.',
         });
       }
@@ -505,12 +505,12 @@ export function ChatPage() {
     const now = new Date();
     setMessages((list) => [
       ...list,
-      { id: newId(), role: 'user', content: question, state: 'concluida', createdAt: now },
+      { id: newId(), role: 'user', content: question, state: 'done', createdAt: now },
       {
         id: assistantId,
         role: 'assistant',
         content: '',
-        state: 'gerando',
+        state: 'generating',
         answerKind: webSearch ? 'web' : 'documents',
         createdAt: now,
       },
@@ -528,7 +528,7 @@ export function ChatPage() {
   function retry(message: ChatMessage) {
     const question = [...messages].reverse().find((m) => m.role === 'user')?.content;
     if (!question || generating) return;
-    patch(message.id, { state: 'gerando', content: '', thinking: false, error: undefined, sources: undefined });
+    patch(message.id, { state: 'generating', content: '', thinking: false, error: undefined, sources: undefined });
     void ask(question, message.id, true, message.answerKind === 'web');
   }
 
@@ -540,37 +540,37 @@ export function ChatPage() {
 
   async function removeConversation() {
     if (!conversationParam) return;
-    const ok = await confirmar.remover({
-      titulo: 'Excluir conversa?',
-      mensagem: `"${current?.title ?? 'Esta conversa'}" e todas as mensagens serão removidas. Os documentos continuam.`,
+    const ok = await confirmar.remove({
+      title: 'Excluir conversa?',
+      message: `"${current?.title ?? 'Esta conversa'}" e todas as mensagens serão removidas. Os documentos continuam.`,
     });
     if (!ok) return;
     try {
       await api.deleteConversation(conversationParam);
-      toast.ok('Conversa excluída');
+      toast.success('Conversa excluída');
       openConversation(null);
       await conversations.reload();
     } catch (e) {
-      toast.err('Não foi possível excluir', e instanceof Error ? e.message : undefined);
+      toast.danger('Não foi possível excluir', e instanceof Error ? e.message : undefined);
     }
   }
 
-  const options = (documents.data ?? []).map((d) => ({ valor: d.id, rotulo: d.filename }));
+  const options = (documents.data ?? []).map((d) => ({ value: d.id, label: d.filename }));
   const noDocuments = documents.data && documents.data.length === 0;
   const useWeb = answerFrom === 'web';
 
   return (
     <div className="app-chat">
-      <CabecalhoPagina
+      <PageHeader
         className="app-chat-cabecalho"
-        titulo={current?.title ?? 'Chat'}
-        icone="message-square"
-        acoes={
+        title={current?.title ?? 'Chat'}
+        icon="message-square"
+        actions={
           <>
-            <Botao
-              rotulo="Conversas"
-              icone="history"
-              severidade="secundario"
+            <Button
+              label="Conversas"
+              icon="history"
+              severity="secondary"
               disabled={generating}
               onClick={() => {
                 setListOpen(true);
@@ -578,18 +578,18 @@ export function ChatPage() {
               }}
             />
             {conversationParam && (
-              <Botao
-                rotulo="Excluir"
-                icone="trash-2"
-                severidade="secundario"
+              <Button
+                label="Excluir"
+                icon="trash-2"
+                severity="secondary"
                 disabled={generating}
                 onClick={() => void removeConversation()}
               />
             )}
-            <Botao
-              rotulo="Nova conversa"
-              icone="plus"
-              severidade="secundario"
+            <Button
+              label="Nova conversa"
+              icon="plus"
+              severity="secondary"
               disabled={(!messages.length && !conversationParam) || generating}
               onClick={() => openConversation(null)}
             />
@@ -597,108 +597,108 @@ export function ChatPage() {
         }
       />
 
-      <Dialogo
-        aberto={listOpen}
-        aoFechar={() => setListOpen(false)}
-        titulo="Conversas"
-        subtitulo="Da mais recente para a mais antiga"
-        icone="history"
-        aparencia="lateral"
+      <Dialog
+        open={listOpen}
+        onClose={() => setListOpen(false)}
+        title="Conversas"
+        subtitle="Da mais recente para a mais antiga"
+        icon="history"
+        appearance="side"
       >
         {conversations.error ? (
-          <Alerta severidade="err" titulo="Não foi possível carregar as conversas" mensagem={conversations.error.message} />
+          <Alert severity="danger" title="Não foi possível carregar as conversas" message={conversations.error.message} />
         ) : conversations.data?.length ? (
-          <Lista rotulo="Conversas salvas">
+          <List label="Conversas salvas">
             {conversations.data.map((c) => (
-              <ItemLista
+              <ListItem
                 key={c.id}
-                titulo={c.title}
-                icone="message-square"
-                ativo={c.id === conversationParam}
+                title={c.title}
+                icon="message-square"
+                active={c.id === conversationParam}
                 onClick={() => openConversation(c.id)}
               >
-                {formatDataHoraBr(new Date(c.updated_at))}
-              </ItemLista>
+                {formatBrDateTime(new Date(c.updated_at))}
+              </ListItem>
             ))}
-          </Lista>
+          </List>
         ) : (
-          <Vazio
-            titulo={conversations.loading ? 'Carregando…' : 'Nenhuma conversa ainda'}
-            descricao="As conversas ficam salvas aqui assim que você faz a primeira pergunta."
-            icone="history"
+          <EmptyState
+            title={conversations.loading ? 'Carregando…' : 'Nenhuma conversa ainda'}
+            description="As conversas ficam salvas aqui assim que você faz a primeira pergunta."
+            icon="history"
           />
         )}
-      </Dialogo>
+      </Dialog>
 
       {loadError && (
-        <Alerta
-          severidade="err"
-          titulo="Não foi possível abrir a conversa"
-          mensagem={loadError}
-          acoes={<Botao rotulo="Nova conversa" tamanho="pequeno" onClick={() => openConversation(null)} />}
+        <Alert
+          severity="danger"
+          title="Não foi possível abrir a conversa"
+          message={loadError}
+          actions={<Button label="Nova conversa" size="small" onClick={() => openConversation(null)} />}
         />
       )}
 
       {documents.error && (
-        <Alerta
-          severidade="err"
-          titulo="Não foi possível carregar os documentos"
-          mensagem={documents.error.message}
-          acoes={<Botao rotulo="Tentar de novo" tamanho="pequeno" onClick={documents.reload} />}
+        <Alert
+          severity="danger"
+          title="Não foi possível carregar os documentos"
+          message={documents.error.message}
+          actions={<Button label="Tentar de novo" size="small" onClick={documents.reload} />}
         />
       )}
 
       {noDocuments ? (
-        <Vazio titulo="Nenhum documento pronto" descricao="Envie um PDF e aguarde o processamento para conversar sobre ele." icone="file-text">
-          <Botao rotulo="Enviar PDF" icone="upload" onClick={() => navigate('/documentos')} />
-        </Vazio>
+        <EmptyState title="Nenhum documento pronto" description="Envie um PDF e aguarde o processamento para conversar sobre ele." icon="file-text">
+          <Button label="Enviar PDF" icon="upload" onClick={() => navigate('/documentos')} />
+        </EmptyState>
       ) : (
         <>
           <div className="app-chat-documentos">
-            <CampoSelectMultiplo
-              rotulo="Documentos da pergunta"
-              dica="As respostas usam só os documentos escolhidos, a não ser que você peça para pesquisar na internet."
+            <MultiSelectField
+              label="Documentos da pergunta"
+              tooltip="As respostas usam só os documentos escolhidos, a não ser que você peça para pesquisar na internet."
               placeholder={documents.loading ? 'Carregando…' : 'Escolha um ou mais documentos'}
-              opcoes={options}
-              valor={selectedIds}
-              aoMudar={setSelectedIds}
-              comBusca
-              botaoLimpar
+              options={options}
+              value={selectedIds}
+              onChange={setSelectedIds}
+              withSearch
+              clearButton
             />
-            <Botao
-              rotulo="Selecionar todos"
-              icone="check"
-              severidade="secundario"
+            <Button
+              label="Selecionar todos"
+              icon="check"
+              severity="secondary"
               disabled={!options.length || selectedIds.length === options.length}
-              onClick={() => setSelectedIds(options.map((o) => o.valor))}
+              onClick={() => setSelectedIds(options.map((o) => o.value))}
             />
           </div>
           <div className="app-chat-conversa">
-            <Conversa
-              rotulo="Conversa com os documentos"
-              larguraMaxima="52rem"
-              vazio={
+            <Chat
+              label="Conversa com os documentos"
+              maxWidth="52rem"
+              empty={
                 loadingConversation ? (
-                  <Vazio titulo="Abrindo a conversa…" icone="history" />
+                  <EmptyState title="Abrindo a conversa…" icon="history" />
                 ) : (
-                  <Vazio
-                    titulo="Pergunte sobre seus documentos"
-                    descricao="Escolha os documentos acima e escreva uma pergunta. A primeira resposta demora mais: o modelo é carregado na memória."
-                    icone="bot"
+                  <EmptyState
+                    title="Pergunte sobre seus documentos"
+                    description="Escolha os documentos acima e escreva uma pergunta. A primeira resposta demora mais: o modelo é carregado na memória."
+                    icon="bot"
                   />
                 )
               }
-              campo={
-                <CampoMensagem
-                  valor={text}
-                  aoMudar={setText}
-                  aoEnviar={(question) => {
+              field={
+                <MessageInput
+                  value={text}
+                  onChange={setText}
+                  onSend={(question) => {
                     setText('');
                     send(question, useWeb);
                   }}
-                  gerando={generating}
-                  aoParar={() => abortRef.current?.abort()}
-                  desabilitado={(!useWeb && !selectedIds.length) || loadingConversation}
+                  generating={generating}
+                  onStop={() => abortRef.current?.abort()}
+                  disabled={(!useWeb && !selectedIds.length) || loadingConversation}
                   placeholder={
                     useWeb
                       ? 'Escreva sua pergunta (será enviada ao buscador)'
@@ -706,37 +706,37 @@ export function ChatPage() {
                         ? 'Escreva sua pergunta'
                         : 'Escolha ao menos um documento'
                   }
-                  maxCaracteres={4000}
-                  acoesExtras={
+                  maxChars={4000}
+                  extraActions={
                     <div className="app-campo-opcoes">
-                      <MenuSuspenso
-                        icone="plus"
+                      <DropdownMenu
+                        icon="plus"
                         aria-label="Mais opções"
-                        dica="Mais opções"
-                        semSeta
-                        severidade="secundario"
-                        aparencia="fantasma"
-                        formato="pilula"
-                        direcao="cima"
-                        alinhamento="inicio"
-                        larguraMenu="16rem"
-                        desabilitado={generating}
-                        itens={[
-                          { tipo: 'titulo', rotulo: 'Responder com' },
-                          { id: 'documents', rotulo: 'Documentos', icone: 'file-text', ativo: !useWeb },
-                          { id: 'web', rotulo: 'Busca na internet', icone: 'globe', ativo: useWeb },
-                          { tipo: 'divisor' },
-                          { id: 'upload', rotulo: 'Enviar PDF', icone: 'upload' },
+                        tooltip="Mais opções"
+                        noArrow
+                        severity="secondary"
+                        appearance="ghost"
+                        format="pill"
+                        direction="top"
+                        align="start"
+                        menuWidth="16rem"
+                        disabled={generating}
+                        items={[
+                          { type: 'title', label: 'Responder com' },
+                          { id: 'documents', label: 'Documentos', icon: 'file-text', active: !useWeb },
+                          { id: 'web', label: 'Busca na internet', icon: 'globe', active: useWeb },
+                          { type: 'divider' },
+                          { id: 'upload', label: 'Enviar PDF', icon: 'upload' },
                         ]}
-                        aoEscolher={(id) => {
+                        onSelect={(id) => {
                           if (id === 'upload') navigate('/documentos');
                           else setAnswerFrom(id === 'web' ? 'web' : 'documents');
                         }}
                       />
                       {useWeb && (
                         <Chip
-                          rotulo="Busca na internet"
-                          aoRemover={generating ? undefined : () => setAnswerFrom('documents')}
+                          label="Busca na internet"
+                          onRemove={generating ? undefined : () => setAnswerFrom('documents')}
                         />
                       )}
                     </div>
@@ -747,52 +747,52 @@ export function ChatPage() {
               {messages.map((m, index) => {
                 if (m.role === 'user') {
                   return (
-                    <Mensagem key={m.id} autor="usuario" nome="Você" hora={m.createdAt}>
+                    <Message key={m.id} author="user" name="Você" time={m.createdAt}>
                       {m.content}
-                    </Mensagem>
+                    </Message>
                   );
                 }
                 const isWeb = m.answerKind === 'web';
                 // Só a última resposta oferece a busca, e nunca durante a geração.
-                const canSearchWeb = index === messages.length - 1 && m.state === 'concluida' && !isWeb;
+                const canSearchWeb = index === messages.length - 1 && m.state === 'done' && !isWeb;
                 const offerProminently = canSearchWeb && m.answerKind === 'not_found';
                 return (
-                  <Mensagem
+                  <Message
                     key={m.id}
-                    autor="assistente"
-                    nome={isWeb ? 'Celke IA · Resposta da internet' : 'Celke IA'}
+                    author="assistant"
+                    name={isWeb ? 'Celke IA · Resposta da internet' : 'Celke IA'}
                     avatar={<span className="app-avatar-ia" aria-hidden="true">IA</span>}
-                    estado={m.state}
-                    erro={m.error}
-                    aoTentarNovamente={index === messages.length - 1 ? () => retry(m) : undefined}
-                    copiavel
-                    acoes={
+                    state={m.state}
+                    error={m.error}
+                    onRetry={index === messages.length - 1 ? () => retry(m) : undefined}
+                    copyable
+                    actions={
                       canSearchWeb && !offerProminently ? (
-                        <Botao
-                          rotulo="Pesquisar na internet"
-                          icone="globe"
-                          tamanho="pequeno"
-                          severidade="secundario"
+                        <Button
+                          label="Pesquisar na internet"
+                          icon="globe"
+                          size="small"
+                          severity="secondary"
                           title={WEB_SEARCH_NOTICE}
                           onClick={() => searchWeb(index)}
                         />
                       ) : undefined
                     }
-                    rodape={
+                    footer={
                       m.sources?.length || offerProminently ? (
                         <>
-                          {m.sources?.length ? <Referencias itens={m.sources.map(toReference)} /> : null}
+                          {m.sources?.length ? <Sources items={m.sources.map(toReference)} /> : null}
                           {offerProminently && (
-                            <Alerta
-                              severidade="info"
-                              titulo="Os documentos não têm essa resposta"
-                              mensagem={WEB_SEARCH_NOTICE}
-                              posicaoAcoes="abaixo"
-                              acoes={
-                                <Botao
-                                  rotulo="Pesquisar na internet"
-                                  icone="globe"
-                                  tamanho="pequeno"
+                            <Alert
+                              severity="info"
+                              title="Os documentos não têm essa resposta"
+                              message={WEB_SEARCH_NOTICE}
+                              actionsPosition="below"
+                              actions={
+                                <Button
+                                  label="Pesquisar na internet"
+                                  icon="globe"
+                                  size="small"
                                   onClick={() => searchWeb(index)}
                                 />
                               }
@@ -803,17 +803,17 @@ export function ChatPage() {
                     }
                   >
                     {m.content ||
-                      (m.state === 'gerando' && m.searching ? (
+                      (m.state === 'generating' && m.searching ? (
                         <span className="app-pensando">Pesquisando na internet…</span>
-                      ) : m.state === 'gerando' && m.thinking ? (
+                      ) : m.state === 'generating' && m.thinking ? (
                         <span className="app-pensando">
                           {isWeb ? 'Analisando os resultados da internet…' : 'Analisando os trechos dos documentos…'}
                         </span>
                       ) : undefined)}
-                  </Mensagem>
+                  </Message>
                 );
               })}
-            </Conversa>
+            </Chat>
           </div>
         </>
       )}
@@ -826,21 +826,21 @@ export function ChatPage() {
 
 ``````tsx
 import {
-  AcaoLinha,
-  Alerta,
-  Botao,
-  CabecalhoPagina,
-  CampoAnexo,
+  RowAction,
+  Alert,
+  Button,
+  PageHeader,
+  AttachmentField,
   Card,
   formatBytes,
-  formatDataHoraBr,
-  Progresso,
-  Tabela,
-  useConfirmacao,
+  formatBrDateTime,
+  Progress,
+  Table,
+  useConfirm,
   useToast,
-  type Anexo,
-  type CampoAnexoRef,
-  type Coluna,
+  type Attachment,
+  type AttachmentFieldRef,
+  type Column,
 } from '@celke/kole-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -859,10 +859,10 @@ interface UploadState {
 
 export function DocumentsPage() {
   const toast = useToast();
-  const confirmar = useConfirmacao();
+  const confirmar = useConfirm();
   const navigate = useNavigate();
-  const anexoRef = useRef<CampoAnexoRef>(null);
-  const [selected, setSelected] = useState<Anexo[]>([]);
+  const anexoRef = useRef<AttachmentFieldRef>(null);
+  const [selected, setSelected] = useState<Attachment[]>([]);
   const [upload, setUpload] = useState<UploadState | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -878,14 +878,14 @@ export function DocumentsPage() {
   );
 
   async function sendFiles() {
-    const files = selected.map((a) => anexoRef.current?.arquivoDe(a)).filter((f): f is File => !!f);
+    const files = selected.map((a) => anexoRef.current?.getFile(a)).filter((f): f is File => !!f);
     for (const file of files) {
       setUpload({ name: file.name, percent: 0 });
       try {
         await uploadDocument(file, (percent) => setUpload({ name: file.name, percent }));
-        toast.ok('PDF enviado', `${file.name} está sendo processado.`);
+        toast.success('PDF enviado', `${file.name} está sendo processado.`);
       } catch (e) {
-        toast.err(`Não foi possível enviar ${file.name}`, e instanceof Error ? e.message : undefined);
+        toast.danger(`Não foi possível enviar ${file.name}`, e instanceof Error ? e.message : undefined);
       }
     }
     setUpload(null);
@@ -895,18 +895,18 @@ export function DocumentsPage() {
   }
 
   async function remove(doc: DocumentItem) {
-    const ok = await confirmar.remover({
-      titulo: 'Excluir documento?',
-      mensagem: `"${doc.filename}" e todos os trechos indexados serão removidos. Esta ação não pode ser desfeita.`,
+    const ok = await confirmar.remove({
+      title: 'Excluir documento?',
+      message: `"${doc.filename}" e todos os trechos indexados serão removidos. Esta ação não pode ser desfeita.`,
     });
     if (!ok) return;
     setBusyId(doc.id);
     try {
       await api.deleteDocument(doc.id);
-      toast.ok('Documento excluído');
+      toast.success('Documento excluído');
       await docs.reload();
     } catch (e) {
-      toast.err('Não foi possível excluir', e instanceof Error ? e.message : undefined);
+      toast.danger('Não foi possível excluir', e instanceof Error ? e.message : undefined);
     } finally {
       setBusyId(null);
     }
@@ -920,17 +920,17 @@ export function DocumentsPage() {
       setProcessing(true);
       await docs.reload();
     } catch (e) {
-      toast.err('Não foi possível reprocessar', e instanceof Error ? e.message : undefined);
+      toast.danger('Não foi possível reprocessar', e instanceof Error ? e.message : undefined);
     } finally {
       setBusyId(null);
     }
   }
 
-  const columns: Coluna<DocumentItem>[] = [
+  const columns: Column<DocumentItem>[] = [
     {
-      campo: 'filename',
-      rotulo: 'Arquivo',
-      destaque: true,
+      field: 'filename',
+      label: 'Arquivo',
+      featured: true,
       render: (d) => (
         <div className="app-doc-nome">
           <span>{d.filename}</span>
@@ -939,74 +939,74 @@ export function DocumentsPage() {
         </div>
       ),
     },
-    { campo: 'size_bytes', rotulo: 'Tamanho', alinhamento: 'direita', formato: (v) => formatBytes(Number(v)) },
-    { campo: 'page_count', rotulo: 'Páginas', alinhamento: 'direita', formato: (v) => (v == null ? '–' : String(v)) },
-    { campo: 'created_at', rotulo: 'Enviado em', formato: (v) => formatDataHoraBr(new Date(String(v))) },
-    { campo: 'status', rotulo: 'Situação', render: (d) => <DocumentStatusLabel document={d} /> },
+    { field: 'size_bytes', label: 'Tamanho', align: 'right', format: (v) => formatBytes(Number(v)) },
+    { field: 'page_count', label: 'Páginas', align: 'right', format: (v) => (v == null ? '–' : String(v)) },
+    { field: 'created_at', label: 'Enviado em', format: (v) => formatBrDateTime(new Date(String(v))) },
+    { field: 'status', label: 'Situação', render: (d) => <DocumentStatusLabel document={d} /> },
   ];
 
   return (
     <div className="app-pagina">
-      <CabecalhoPagina titulo="Documentos" icone="file-text" trilha>
+      <PageHeader title="Documentos" icon="file-text" breadcrumb>
         Envie PDFs com texto selecionável. Cada arquivo é dividido em trechos e indexado para o chat.
-      </CabecalhoPagina>
+      </PageHeader>
 
-      <Card titulo="Enviar PDFs">
-        <CampoAnexo
+      <Card title="Enviar PDFs">
+        <AttachmentField
           ref={anexoRef}
-          rotulo="Arquivos PDF"
-          dica={`Até ${MAX_MB} MB por arquivo. PDFs digitalizados como imagem não são lidos (sem OCR).`}
+          label="Arquivos PDF"
+          tooltip={`Até ${MAX_MB} MB por arquivo. PDFs digitalizados como imagem não são lidos (sem OCR).`}
           accept="application/pdf,.pdf"
-          maxTamanho={MAX_MB * 1024 * 1024}
-          valor={selected}
-          aoMudar={setSelected}
+          maxSize={MAX_MB * 1024 * 1024}
+          value={selected}
+          onChange={setSelected}
           disabled={!!upload}
         />
         {upload && (
           <div className="app-upload">
             <span>Enviando {upload.name}</span>
-            <Progresso valor={upload.percent} mostrarValor="fim" rotulo={`Envio de ${upload.name}`} />
+            <Progress value={upload.percent} showValue="end" label={`Envio de ${upload.name}`} />
           </div>
         )}
         <div className="app-acoes">
-          <Botao
-            rotulo={selected.length > 1 ? `Enviar ${selected.length} arquivos` : 'Enviar'}
-            icone="cloud-upload"
+          <Button
+            label={selected.length > 1 ? `Enviar ${selected.length} arquivos` : 'Enviar'}
+            icon="cloud-upload"
             disabled={!selected.length}
-            carregando={!!upload}
+            loading={!!upload}
             onClick={sendFiles}
           />
         </div>
       </Card>
 
       {docs.error && !docs.data && (
-        <Alerta severidade="err" titulo="Não foi possível carregar os documentos" mensagem={docs.error.message} />
+        <Alert severity="danger" title="Não foi possível carregar os documentos" message={docs.error.message} />
       )}
 
-      <Card titulo="Documentos cadastrados" corpoSemEspaco>
-        <Tabela
-          colunas={columns}
-          registros={docs.data ?? []}
-          carregando={docs.loading}
-          erro={docs.error && !!docs.data ? docs.error.message : undefined}
-          aoRecarregar={docs.reload}
-          vazioTitulo="Nenhum documento ainda"
-          vazioDescricao="Envie um PDF acima para começar."
-          vazioIcone="file-text"
-          acoes={(d) => (
+      <Card title="Documentos cadastrados" noBodyPadding>
+        <Table
+          columns={columns}
+          rows={docs.data ?? []}
+          loading={docs.loading}
+          error={docs.error && !!docs.data ? docs.error.message : undefined}
+          onReload={docs.reload}
+          emptyTitle="Nenhum documento ainda"
+          emptyDescription="Envie um PDF acima para começar."
+          emptyIcon="file-text"
+          actions={(d) => (
             <>
               {d.status === 'pronto' && !d.needs_reindex && (
-                <AcaoLinha icone="message-square" rotulo="Conversar" severidade="pri" onClick={() => navigate(`/?doc=${d.id}`)} />
+                <RowAction icon="message-square" label="Conversar" severity="primary" onClick={() => navigate(`/?doc=${d.id}`)} />
               )}
               {(d.status === 'erro' || d.needs_reindex) && (
-                <AcaoLinha icone="refresh-cw" rotulo="Reprocessar" carregando={busyId === d.id} onClick={() => reprocess(d)} />
+                <RowAction icon="refresh-cw" label="Reprocessar" loading={busyId === d.id} onClick={() => reprocess(d)} />
               )}
-              <AcaoLinha
-                icone="trash-2"
-                rotulo="Excluir"
-                severidade="err"
+              <RowAction
+                icon="trash-2"
+                label="Excluir"
+                severity="danger"
                 disabled={d.status === 'processando'}
-                carregando={busyId === d.id}
+                loading={busyId === d.id}
                 onClick={() => remove(d)}
               />
             </>
@@ -1021,15 +1021,15 @@ export function DocumentsPage() {
 `frontend/src/pages/NotFoundPage.tsx`:
 
 ``````tsx
-import { Botao, Vazio } from '@celke/kole-react';
+import { Button, EmptyState } from '@celke/kole-react';
 import { useNavigate } from 'react-router';
 
 export function NotFoundPage() {
   const navigate = useNavigate();
   return (
-    <Vazio titulo="Página não encontrada" descricao="O endereço não existe nesta aplicação." icone="circle-question-mark">
-      <Botao rotulo="Ir para o chat" icone="message-square" onClick={() => navigate('/')} />
-    </Vazio>
+    <EmptyState title="Página não encontrada" description="O endereço não existe nesta aplicação." icon="circle-question-mark">
+      <Button label="Ir para o chat" icon="message-square" onClick={() => navigate('/')} />
+    </EmptyState>
   );
 }
 ``````
@@ -1037,7 +1037,7 @@ export function NotFoundPage() {
 `frontend/src/pages/StatusPage.tsx`:
 
 ``````tsx
-import { Alerta, Botao, CabecalhoPagina, Card, Indicador, Indicadores } from '@celke/kole-react';
+import { Alert, Button, PageHeader, Card, Stat, StatGroup } from '@celke/kole-react';
 import { useNavigate } from 'react-router';
 import { OnlineStatus } from '../components/StatusLabel';
 import { usePolling } from '../hooks/usePolling';
@@ -1052,63 +1052,63 @@ export function StatusPage() {
 
   return (
     <div className="app-pagina">
-      <CabecalhoPagina
-        titulo="Status"
-        icone="activity"
-        acoes={
+      <PageHeader
+        title="Status"
+        icon="activity"
+        actions={
           <>
-            <Botao rotulo="Enviar PDF" icone="upload" onClick={() => navigate('/documentos')} />
-            <Botao rotulo="Iniciar conversa" icone="message-square" severidade="secundario" onClick={() => navigate('/')} />
+            <Button label="Enviar PDF" icon="upload" onClick={() => navigate('/documentos')} />
+            <Button label="Iniciar conversa" icon="message-square" severity="secondary" onClick={() => navigate('/')} />
           </>
         }
       >
         Situação dos documentos e dos serviços. As respostas são geradas por um modelo de IA rodando no seu computador.
-      </CabecalhoPagina>
+      </PageHeader>
 
-      {stats.error && <Alerta severidade="err" titulo="Não foi possível carregar os números" mensagem={stats.error.message} />}
+      {stats.error && <Alert severity="danger" title="Não foi possível carregar os números" message={stats.error.message} />}
       {s && !s.ollama.online && (
-        <Alerta
-          severidade="err"
-          titulo="Ollama desconectado"
-          mensagem={s.ollama.error ?? 'Verifique o container do Ollama: docker compose logs ollama'}
+        <Alert
+          severity="danger"
+          title="Ollama desconectado"
+          message={s.ollama.error ?? 'Verifique o container do Ollama: docker compose logs ollama'}
         />
       )}
       {modelsMissing && (
-        <Alerta
-          severidade="warn"
-          titulo="Modelos ainda não instalados"
-          mensagem="O download inicial dos modelos pode levar alguns minutos. Acompanhe com: docker compose logs -f ollama-init"
+        <Alert
+          severity="warning"
+          title="Modelos ainda não instalados"
+          message="O download inicial dos modelos pode levar alguns minutos. Acompanhe com: docker compose logs -f ollama-init"
         />
       )}
 
-      <Indicadores>
-        <Indicador rotulo="Documentos cadastrados" valor={stats.data?.total ?? '–'} icone="file-text" carregando={stats.loading} />
-        <Indicador
-          rotulo="Prontos para o chat"
-          valor={stats.data?.ready ?? '–'}
-          icone="circle-check"
-          cor="var(--ok-solid)"
-          carregando={stats.loading}
+      <StatGroup>
+        <Stat label="Documentos cadastrados" value={stats.data?.total ?? '–'} icon="file-text" loading={stats.loading} />
+        <Stat
+          label="Prontos para o chat"
+          value={stats.data?.ready ?? '–'}
+          icon="circle-check"
+          color="var(--success-solid)"
+          loading={stats.loading}
         />
-        <Indicador
-          rotulo="Processando"
-          valor={stats.data?.processing ?? '–'}
-          icone="loader-circle"
-          cor="var(--info-solid)"
-          carregando={stats.loading}
+        <Stat
+          label="Processando"
+          value={stats.data?.processing ?? '–'}
+          icon="loader-circle"
+          color="var(--info-solid)"
+          loading={stats.loading}
         />
-        <Indicador
-          rotulo="Com erro"
-          valor={stats.data?.error ?? '–'}
-          icone="triangle-alert"
-          cor="var(--err-solid)"
-          carregando={stats.loading}
+        <Stat
+          label="Com erro"
+          value={stats.data?.error ?? '–'}
+          icon="triangle-alert"
+          color="var(--danger-solid)"
+          loading={stats.loading}
         />
-      </Indicadores>
+      </StatGroup>
 
-      <Card titulo="Serviços" subtitulo="Atualizado a cada 10 segundos">
+      <Card title="Serviços" subtitle="Atualizado a cada 10 segundos">
         {status.error ? (
-          <Alerta severidade="err" titulo="Backend indisponível" mensagem={status.error.message} />
+          <Alert severity="danger" title="Backend indisponível" message={status.error.message} />
         ) : (
           <ul className="app-lista-servicos">
             <li>
@@ -1459,7 +1459,7 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
 }
 
 .app-doc-erro {
-  color: var(--err-fg);
+  color: var(--danger-fg);
   font-weight: 400;
 }
 
@@ -1499,12 +1499,12 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
  * O chat ocupa exatamente a área de conteúdo da Estrutura: cabeçalho e
  * documentos ficam sempre visíveis e só a Conversa rola.
  */
-.lp-content:has(> .lp-content-inner > .app-chat) {
+.kl-content:has(> .kl-content-inner > .app-chat) {
   display: flex;
   flex-direction: column;
 }
 
-.lp-content-inner:has(> .app-chat) {
+.kl-content-inner:has(> .app-chat) {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1541,15 +1541,15 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
 }
 
 /* Título da conversa em até 2 linhas; sem espaço ao lado dele, os botões descem para a linha de baixo. */
-.app-chat-cabecalho .lp-cab-topo {
+.app-chat-cabecalho .kl-header-top {
   flex-wrap: wrap;
 }
 
-.app-chat-cabecalho .lp-cab-titulos {
+.app-chat-cabecalho .kl-header-titles {
   flex: 1 1 14rem;
 }
 
-.app-chat-cabecalho .lp-cab-titulo {
+.app-chat-cabecalho .kl-header-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1559,29 +1559,29 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
 }
 
 @media (max-width: 40rem) {
-  .app-chat-cabecalho.lp-cab {
+  .app-chat-cabecalho.kl-header {
     padding: 1rem;
   }
 
-  .app-chat-cabecalho .lp-cab-topo {
+  .app-chat-cabecalho .kl-header-top {
     gap: 0.75rem;
   }
 
-  .app-chat-cabecalho .lp-cab-tile {
+  .app-chat-cabecalho .kl-header-tile {
     width: 2.25rem;
     height: 2.25rem;
   }
 
-  .app-chat-cabecalho .lp-cab-titulos {
+  .app-chat-cabecalho .kl-header-titles {
     flex-basis: 0;
   }
 
-  .app-chat-cabecalho .lp-cab-titulo {
-    font-size: var(--fs-corpo);
+  .app-chat-cabecalho .kl-header-title {
+    font-size: var(--fs-body);
     font-weight: 700;
   }
 
-  .app-chat-cabecalho .lp-cab-acoes {
+  .app-chat-cabecalho .kl-header-actions {
     flex-basis: 100%;
   }
 }
@@ -1618,8 +1618,8 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--pri-bg);
-  color: var(--pri);
+  background: var(--primary-bg);
+  color: var(--primary);
   font-size: var(--fs-caption);
   font-weight: 800;
 }

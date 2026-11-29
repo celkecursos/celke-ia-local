@@ -64,12 +64,12 @@ comandos e as variáveis de ambiente.
 ## Frontend
 
 - Use os componentes reais do `@celke/kole-react` (veja o README do pacote e os tipos em
-  `node_modules/@celke/kole-react/dist`). Não invente componentes nem props. As props do Kole são em
-  português (`rotulo`, `aoMudar`, `valor`) e ficam como estão.
+  `node_modules/@celke/kole-react/dist`). Não invente componentes nem props. Os textos da biblioteca
+  ficam em português pelo `defaultLanguage="pt-BR"` do `UiProvider`.
 - Estilos próprios só em `src/styles.css`, com as variáveis do tema do Kole (`--surface`, `--t3`,
-  `--pri`, `--err-fg`…); nada de cor fixa, para o tema escuro continuar funcionando.
+  `--primary`, `--danger-fg`…); nada de cor fixa, para o tema escuro continuar funcionando.
 - Ícones pelo nome: os que não vêm registrados no Kole são registrados em `src/main.tsx` com
-  `registrarIcones`.
+  `registerIcons`.
 - Toda chamada à API passa por `src/services/api.ts`; o envio de arquivo usa `XMLHttpRequest` para
   mostrar o progresso.
 - Antes de entregar: `docker compose --profile test run --rm --build frontend-tests` (tsc e Vitest).

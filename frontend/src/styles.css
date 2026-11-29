@@ -22,7 +22,7 @@
 }
 
 .app-doc-erro {
-  color: var(--err-fg);
+  color: var(--danger-fg);
   font-weight: 400;
 }
 
@@ -62,12 +62,12 @@
  * O chat ocupa exatamente a área de conteúdo da Estrutura: cabeçalho e
  * documentos ficam sempre visíveis e só a Conversa rola.
  */
-.lp-content:has(> .lp-content-inner > .app-chat) {
+.kl-content:has(> .kl-content-inner > .app-chat) {
   display: flex;
   flex-direction: column;
 }
 
-.lp-content-inner:has(> .app-chat) {
+.kl-content-inner:has(> .app-chat) {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -104,15 +104,15 @@
 }
 
 /* Título da conversa em até 2 linhas; sem espaço ao lado dele, os botões descem para a linha de baixo. */
-.app-chat-cabecalho .lp-cab-topo {
+.app-chat-cabecalho .kl-header-top {
   flex-wrap: wrap;
 }
 
-.app-chat-cabecalho .lp-cab-titulos {
+.app-chat-cabecalho .kl-header-titles {
   flex: 1 1 14rem;
 }
 
-.app-chat-cabecalho .lp-cab-titulo {
+.app-chat-cabecalho .kl-header-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -122,29 +122,29 @@
 }
 
 @media (max-width: 40rem) {
-  .app-chat-cabecalho.lp-cab {
+  .app-chat-cabecalho.kl-header {
     padding: 1rem;
   }
 
-  .app-chat-cabecalho .lp-cab-topo {
+  .app-chat-cabecalho .kl-header-top {
     gap: 0.75rem;
   }
 
-  .app-chat-cabecalho .lp-cab-tile {
+  .app-chat-cabecalho .kl-header-tile {
     width: 2.25rem;
     height: 2.25rem;
   }
 
-  .app-chat-cabecalho .lp-cab-titulos {
+  .app-chat-cabecalho .kl-header-titles {
     flex-basis: 0;
   }
 
-  .app-chat-cabecalho .lp-cab-titulo {
-    font-size: var(--fs-corpo);
+  .app-chat-cabecalho .kl-header-title {
+    font-size: var(--fs-body);
     font-weight: 700;
   }
 
-  .app-chat-cabecalho .lp-cab-acoes {
+  .app-chat-cabecalho .kl-header-actions {
     flex-basis: 100%;
   }
 }
@@ -181,8 +181,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--pri-bg);
-  color: var(--pri);
+  background: var(--primary-bg);
+  color: var(--primary);
   font-size: var(--fs-caption);
   font-weight: 800;
 }
